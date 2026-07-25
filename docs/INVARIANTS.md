@@ -54,6 +54,11 @@ Do not rewrite in-sheet system headers on V2 document sheets.
 
 Template, linked, and unlinked token sheets are separate instances and must not dedupe each other.
 
+Sheet dedupe (`findOpenDocumentSheet` / `isDedupableDocumentSheet`) only considers real
+document-backed sheets. Frameless ApplicationV2 overlays that expose `.actor` / `.token`
+(e.g. pf2e-hud Token HUD) must never count as an open sheet — otherwise opening an actor
+sheet while the HUD is up force-closes the new sheet.
+
 ## Settings (v2.0)
 
 | Key | Scope | Default |

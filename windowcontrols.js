@@ -401,6 +401,20 @@ class WindowControls {
     }
   }
 
+  /**
+   * True for real document sheets that participate in open-sheet dedupe.
+   * Frameless ApplicationV2 overlays (e.g. pf2e-hud Token HUD) often expose
+   * `.actor` / `.token` and register on `actor.apps`, so getAppDocument() would
+   * otherwise treat them as sheets and force-close the real sheet on open.
+   */
+  static isDedupableDocumentSheet(app) {
+    if (!app || WindowControls.isTaskbarDummy?.(app)) return false;
+    if (WindowControls.isV2(app) && app.hasFrame === false) return false;
+    if (typeof WindowControls.isDocumentBackedWindow === "function")
+      return WindowControls.isDocumentBackedWindow(app);
+    return !!(app.document?.documentName || (!WindowControls.isV2(app) && (app.object || app.entity)));
+  }
+
   static findOpenDocumentSheet(doc, { exclude = null, matchApp = null, sheetIdentityKey = null } = {}) {
     const identityRef = matchApp ?? exclude;
     const key = sheetIdentityKey ?? (identityRef ? WindowControls.getSheetIdentityKey(identityRef) : null);
@@ -412,7 +426,7 @@ class WindowControls {
 
     for (const app of WindowControls.getRenderedApplications()) {
       if (!app || app === exclude) continue;
-      if (WindowControls.isTaskbarDummy?.(app)) continue;
+      if (!WindowControls.isDedupableDocumentSheet(app)) continue;
       if (key && WindowControls.getSheetIdentityKey(app) !== key) continue;
       else if (identityRef && !WindowControls.sheetsAreSameInstance(identityRef, app)) continue;
       const appDoc = WindowControls.getAppDocument(app);
@@ -429,7 +443,7 @@ class WindowControls {
     if (!sheetIdentityKey) return null;
     for (const app of WindowControls.getRenderedApplications()) {
       if (!app || app === exclude) continue;
-      if (WindowControls.isTaskbarDummy?.(app)) continue;
+      if (!WindowControls.isDedupableDocumentSheet(app)) continue;
       if (WindowControls.getSheetIdentityKey(app) !== sheetIdentityKey) continue;
       if (WindowControls.hasRenderedElement(app)) return app;
     }
